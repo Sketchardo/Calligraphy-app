@@ -57,6 +57,7 @@ Abcdefghijklmnopqrstuvwxyz</textarea>
     <label>Letter size <span><input type="number" id="fsize" min="1" max="400" step="0.5" value="24"> <select id="funit" style="width:64px"><option value="pt">pt</option><option value="mm">mm</option></select></span></label>
     <label>Auto-fit size to x-height <input type="checkbox" id="fauto" checked></label>
     <label>Letter spacing <span><input type="range" id="kern" min="-3" max="6" step="0.1" value="0"> <output id="kernv" style="display:inline-block;width:46px;text-align:right">0 mm</output></span></label>
+    <label>Wrap exactly at the row edge <input type="checkbox" id="brk" checked></label>
   </fieldset>
 
   <fieldset><legend>Rows for each text line</legend>
@@ -120,7 +121,7 @@ function buildFonts(force){
   document.getElementById('fontnote').textContent=cyr?'Cyrillic text detected: showing Bulgarian typefaces only.':'Latin text detected: showing English typefaces only. Type in Cyrillic to switch.';
 }
 
-const ids=['text','font','fsize','funit','fauto','kern','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
+const ids=['text','font','fsize','funit','fauto','kern','brk','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
 const $=id=>document.getElementById(id);
 const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value};
 const SIZES={a4:[210,297],letter:[215.9,279.4],a5:[148,210]};
@@ -131,6 +132,11 @@ $('funit').addEventListener('change',()=>{const u=$('funit').value;if(u!==lastUn
 function tw(c,t,px){
   if('letterSpacing' in c){c.letterSpacing=px+'px';return c.measureText(t).width}
   return c.measureText(t).width+[...t].length*px}
+function inkW(c,t,px){
+  const ls='letterSpacing' in c;if(ls)c.letterSpacing=px+'px';
+  const mt=c.measureText(t);
+  const adv=ls?mt.width-px:mt.width+([...t].length-1)*px;
+  return Math.max(adv,(mt.actualBoundingBoxRight||0))}
 function ft(c,t,X,Y,px){
   if('letterSpacing' in c){c.letterSpacing=px+'px';c.fillText(t,X,Y);return}
   let cx=X;for(const ch of t){c.fillText(ch,cx,Y);cx+=c.measureText(ch).width+px}}
@@ -152,17 +158,24 @@ async function render(){
   const per=Math.floor((H-2*o.margin-headH)/rowH);
   const main=$('main');main.innerHTML='';pages=[];
   if(per<1){main.innerHTML='<p id="msg">The rows are too tall for this page. Reduce the x-height, ratios or gap.</p>';busy=false;return}
-  const avail=(W-2*o.margin)*S*0.97;
+  const avail=(W-2*o.margin)*S-2;
   m.font=`${fpx}px "${o.font}"`;
+  const fits=t=>inkW(m,t,kpx)<=avail;
   const wrap=t=>{const out=[];let cur='';
-    for(const w of t.split(/\s+/)){
-      const test=cur?cur+' '+w:w;
-      if(tw(m,test,kpx)<=avail){cur=test;continue}
-      if(cur){out.push(cur);cur=''}
-      if(tw(m,w,kpx)<=avail){cur=w;continue}
-      for(const ch of w){if(tw(m,cur+ch,kpx)<=avail||!cur)cur+=ch;else{out.push(cur);cur=ch}}
+    if(o.brk){
+      for(const ch of [...t.replace(/\s+/g,' ')]){
+        if(!cur&&ch===' ')continue;
+        if(!cur||fits(cur+ch))cur+=ch;else{out.push(cur.trimEnd());cur=ch===' '?'':ch}}
+    }else{
+      for(const w of t.split(/\s+/)){
+        const test=cur?cur+' '+w:w;
+        if(fits(test)){cur=test;continue}
+        if(cur){out.push(cur);cur=''}
+        if(fits(w)){cur=w;continue}
+        for(const ch of w){if(!cur||fits(cur+ch))cur+=ch;else{out.push(cur);cur=ch}}
+      }
     }
-    if(cur)out.push(cur);return out};
+    if(cur.trim())out.push(cur.trimEnd());return out};
   const rows=[];
   o.text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=>wrap(line).forEach(t=>{
     for(let i=0;i<o.modelRows;i++)rows.push({t,k:'m'});
@@ -194,7 +207,7 @@ async function render(){
       if(r.k!=='b'){
         x.save();x.beginPath();x.rect(L*S,(aY-2)*S,(R-L)*S,(dY-aY+4)*S);x.clip();
         x.font=`${fpx}px "${o.font}"`;x.fillStyle=o.inkColor;x.globalAlpha=r.k==='m'?1:o.traceOpacity/100;
-        let s=r.t;if(r.k==='t'){while(tw(x,s+'   '+r.t,kpx)<=avail)s+='   '+r.t}
+        let s=r.t;if(r.k==='t'){while(inkW(x,s+'   '+r.t,kpx)<=avail)s+='   '+r.t}
         ft(x,s,L*S,bY*S,kpx);x.restore()}
       y+=rowH});
     main.appendChild(c);pages.push(c)}
