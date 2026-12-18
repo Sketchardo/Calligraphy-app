@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36504007/README.md)
 # Calligraphy Studio
 
 A free, browser-based tool for making printable calligraphy and penmanship practice sheets with guide lines. Pick a script, type your text, adjust the guides, and save the result as a PDF.
@@ -7,8 +6,11 @@ A free, browser-based tool for making printable calligraphy and penmanship pract
 
 ## Features
 
-- **About 66 fonts** in four groups: copperplate and formal scripts, brush and modern calligraphy, blackletter and uncial, and everyday handwriting
+- **About 85 fonts** in five groups: copperplate and formal scripts, brush and modern calligraphy, blackletter and uncial, everyday handwriting, and a Bulgarian / Cyrillic group
+- **Automatic font list:** type in Bulgarian (Cyrillic) and only Bulgarian typefaces are offered; type in English and only English typefaces are offered
 - **Your own fonts:** load a `.ttf`, `.otf` or `.woff` file
+- **Letter spacing:** a slider (in mm) to tighten or loosen the space between letters; double-click any slider to reset it to its default
+- **Exact wrapping:** text fills each row right up to the margin and continues on the next row; untick the option to wrap by whole words instead
 - **Guide lines:** baseline, waistline, ascender and descender lines, and slanted guides with adjustable angle and spacing
 - **Practice rows:** choose how many solid model rows, faded tracing rows and empty rows to get for each line of text
 - **Page options:** A4, US Letter or A5, portrait or landscape, adjustable margins, a title, and name and date lines
@@ -25,7 +27,8 @@ A free, browser-based tool for making printable calligraphy and penmanship pract
 
 ## Tips
 
-- Use the **Letter size** slider if a font's letters look too big or too small for the guide lines.
+- **Letter size** is set in pt or mm. Untick **Auto-fit size to x-height** to type your own size.
+- For Bulgarian, choose a font from the Cyrillic group. The **Insert Bulgarian alphabet** button adds the full alphabet.
 - Set the slant angle to **0** to turn off the slanted guides.
 - An internet connection is needed the first time so the fonts can load.
 
