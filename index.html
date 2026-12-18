@@ -75,7 +75,6 @@ Abcdefghijklmnopqrstuvwxyz</textarea>
     <label>Slant spacing (mm) <input type="number" id="slantGap" min="3" max="40" step="1" value="10"></label>
     <label>Guide colour <input type="color" id="guideColor" value="#4f86c6"></label>
     <label>Ink colour <input type="color" id="inkColor" value="#1c2340"></label>
-    <label>Red start arrows <select id="arrows"><option value="all">Every letter</option><option value="word">First letter of each word</option><option value="off">Off</option></select></label>
   </fieldset>
 
   <fieldset><legend>Page</legend>
@@ -120,7 +119,7 @@ function buildFonts(force){
   document.getElementById('fontnote').textContent=cyr?'Cyrillic text detected: showing Bulgarian typefaces only.':'Latin text detected: showing English typefaces only. Type in Cyrillic to switch.';
 }
 
-const ids=['text','font','fsize','funit','fauto','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','arrows','size','orient','margin','title','nameDate'];
+const ids=['text','font','fsize','funit','fauto','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
 const $=id=>document.getElementById(id);
 const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value};
 const SIZES={a4:[210,297],letter:[215.9,279.4],a5:[148,210]};
@@ -128,33 +127,6 @@ let pages=[],dims=[210,297],busy=false,again=false;
 const PT=25.4/72;let lastUnit='pt';
 $('funit').addEventListener('change',()=>{const u=$('funit').value;if(u!==lastUnit){const v=+$('fsize').value;$('fsize').value=+(u==='mm'?v*PT:v/PT).toFixed(1);lastUnit=u}});
 
-const gcache={};
-function glyphStart(ch,font,fpx){
-  const key=font+'|'+fpx+'|'+ch;if(key in gcache)return gcache[key];
-  const w=Math.ceil(fpx*1.8),h=Math.ceil(fpx*2.6),c=document.createElement('canvas');c.width=w;c.height=h;
-  const g=c.getContext('2d',{willReadFrequently:true});g.font=`${fpx}px "${font}"`;g.textBaseline='alphabetic';
-  const ox=Math.ceil(fpx*.5),base=Math.ceil(fpx*1.6);g.fillText(ch,ox,base);
-  const d=g.getImageData(0,0,w,h).data;let minX=-1;
-  for(let xx=0;xx<w&&minX<0;xx++)for(let yy=0;yy<h;yy++)if(d[(yy*w+xx)*4+3]>60){minX=xx;break}
-  let res=null;
-  if(minX>=0){let sum=0,n=0;const lim=minX+Math.max(2,fpx*.04);
-    for(let xx=minX;xx<=lim&&xx<w;xx++)for(let yy=0;yy<h;yy++)if(d[(yy*w+xx)*4+3]>60){sum+=yy;n++}
-    res={dx:minX-ox,dy:sum/n-base}}
-  return gcache[key]=res}
-function arrow(x,px,py,S){
-  const a=-0.5,len=3.4*S,hd=1.2*S;
-  x.save();x.strokeStyle=x.fillStyle='#e0202e';x.lineWidth=.3*S;x.lineCap='round';x.globalAlpha=1;
-  x.beginPath();x.moveTo(px-len*Math.cos(a),py-len*Math.sin(a));x.lineTo(px,py);x.stroke();
-  x.beginPath();x.moveTo(px,py);
-  x.lineTo(px-hd*Math.cos(a-.5),py-hd*Math.sin(a-.5));x.lineTo(px-hd*Math.cos(a+.5),py-hd*Math.sin(a+.5));x.closePath();x.fill();x.restore()}
-function drawArrows(x,t,x0,y0,o,fpx,S){
-  const gm=document.createElement('canvas').getContext('2d');gm.font=`${fpx}px "${o.font}"`;
-  const ch=[...t];let pre='';
-  ch.forEach((c,i)=>{
-    const first=i===0||ch[i-1]===' ';
-    if(c!==' '&&(o.arrows==='all'||first)){const g=glyphStart(c,o.font,fpx);
-      if(g)arrow(x,x0+gm.measureText(pre).width+g.dx,y0+g.dy,S)}
-    pre+=c})}
 async function render(){
   if(busy){again=true;return}busy=true;
   buildFonts();
@@ -215,7 +187,7 @@ async function render(){
         x.save();x.beginPath();x.rect(L*S,(aY-2)*S,(R-L)*S,(dY-aY+4)*S);x.clip();
         x.font=`${fpx}px "${o.font}"`;x.fillStyle=o.inkColor;x.globalAlpha=r.k==='m'?1:o.traceOpacity/100;
         let s=r.t;if(r.k==='t'){while(x.measureText(s+'   '+r.t).width<=avail)s+='   '+r.t}
-        x.fillText(s,L*S,bY*S);x.restore();if(r.k==='m'&&o.arrows!=='off')drawArrows(x,r.t,L*S,bY*S,o,fpx,S)}
+        x.fillText(s,L*S,bY*S);x.restore()}
       y+=rowH});
     main.appendChild(c);pages.push(c)}
   let st=document.getElementById('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
