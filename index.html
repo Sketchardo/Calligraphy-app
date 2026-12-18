@@ -51,6 +51,7 @@ Abcdefghijklmnopqrstuvwxyz</textarea>
 
   <fieldset><legend>Script or font</legend>
     <select id="font" aria-label="Font"></select>
+    <p class="sub" id="fontnote" style="margin:6px 0 0"></p>
     <label class="full" style="margin-top:8px">Use your own font file (.ttf .otf .woff)
       <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" style="max-width:none;width:100%;margin-top:4px"></label>
     <label>Letter size <span><input type="number" id="fsize" min="1" max="400" step="0.5" value="24"> <select id="funit" style="width:64px"><option value="pt">pt</option><option value="mm">mm</option></select></span></label>
@@ -104,10 +105,19 @@ const all=[...new Set(Object.values(GROUPS).flat())];
 all.concat(["Cormorant Garamond:wght@600"]).forEach(f=>{const l=document.createElement('link');l.rel='stylesheet';
   l.href='https://fonts.googleapis.com/css2?family='+(f.includes(':')?f:f).replace(/ /g,'+')+'&display=swap';document.head.appendChild(l)});
 
-const sel=document.getElementById('font');
-for(const g in GROUPS){const og=document.createElement('optgroup');og.label=g;
-  GROUPS[g].forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;o.style.fontFamily=`"${f}"`;og.appendChild(o)});sel.appendChild(og)}
-sel.value="Great Vibes";
+const sel=document.getElementById('font'),CYR="Bulgarian / Cyrillic (Кирилица)",custom=[];
+let mode=null;
+function buildFonts(force){
+  const cyr=/[\u0400-\u04FF]/.test(document.getElementById('text').value);
+  const m=cyr?'bg':'en';if(m===mode&&!force)return;mode=m;
+  const prev=sel.value;sel.innerHTML='';
+  custom.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
+  for(const g in GROUPS){if((g===CYR)!==cyr)continue;
+    const og=document.createElement('optgroup');og.label=g;
+    GROUPS[g].forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;o.style.fontFamily=`"${f}"`;og.appendChild(o)});sel.appendChild(og)}
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:(cyr?'Marck Script':'Great Vibes');
+  document.getElementById('fontnote').textContent=cyr?'Cyrillic text detected: showing Bulgarian typefaces only.':'Latin text detected: showing English typefaces only. Type in Cyrillic to switch.';
+}
 
 const ids=['text','font','fsize','funit','fauto','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
 const $=id=>document.getElementById(id);
@@ -119,6 +129,7 @@ $('funit').addEventListener('change',()=>{const u=$('funit').value;if(u!==lastUn
 
 async function render(){
   if(busy){again=true;return}busy=true;
+  buildFonts();
   const o={};ids.forEach(i=>o[i]=val(i));
   try{await document.fonts.load(`64px "${o.font}"`,'Axg'+o.text)}catch(e){}
   const S=8;let [W,H]=SIZES[o.size].slice();if(o.orient==='l')[W,H]=[H,W];dims=[W,H];
@@ -179,7 +190,7 @@ $('fontfile').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   const name='Custom: '+f.name.replace(/\.[^.]+$/,'');
   try{const ff=new FontFace(name,await f.arrayBuffer());await ff.load();document.fonts.add(ff);
-    const o=document.createElement('option');o.value=name;o.textContent=name;sel.insertBefore(o,sel.firstChild);sel.value=name;render()}
+    custom.push(name);buildFonts(true);sel.value=name;render()}
   catch(err){alert('That font file could not be loaded.')}});
 
 $('bgabc').onclick=()=>{const t=$('text');t.value='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ\nабвгдежзийклмнопрстуфхцчшщъьюя'+(t.value.trim()?'\n'+t.value:'');sched()};
