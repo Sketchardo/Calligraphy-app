@@ -45,14 +45,16 @@ body{background:#fff}}
   <fieldset><legend>Text to practise</legend>
     <textarea id="text" aria-label="Practice text">The quick brown fox jumps over the lazy dog
 Abcdefghijklmnopqrstuvwxyz</textarea>
-    <p class="sub" style="margin:4px 0 0">One line of text per exercise line.</p>
+    <p class="sub" style="margin:4px 0 0">One line of text per exercise line. For Bulgarian, pick a font from the Cyrillic group.</p>
+    <button type="button" id="bgabc" class="alt" style="flex:none;padding:5px 10px;margin-top:6px;font-size:12px">Insert Bulgarian alphabet</button>
   </fieldset>
 
   <fieldset><legend>Script or font</legend>
     <select id="font" aria-label="Font"></select>
     <label class="full" style="margin-top:8px">Use your own font file (.ttf .otf .woff)
       <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" style="max-width:none;width:100%;margin-top:4px"></label>
-    <label>Letter size <span><input type="range" id="scale" min="60" max="140" value="100"></span></label>
+    <label>Letter size <span><input type="number" id="fsize" min="1" max="400" step="0.5" value="24"> <select id="funit" style="width:64px"><option value="pt">pt</option><option value="mm">mm</option></select></span></label>
+    <label>Auto-fit size to x-height <input type="checkbox" id="fauto" checked></label>
   </fieldset>
 
   <fieldset><legend>Rows for each text line</legend>
@@ -95,9 +97,10 @@ const GROUPS={
 "Formal & copperplate scripts":["Great Vibes","Allura","Alex Brush","Pinyon Script","Tangerine","Italianno","Petit Formal Script","Rouge Script","Imperial Script","Monsieur La Doulaise","Mr De Haviland","Mrs Saint Delafield","Herr Von Muellerhoff","Euphoria Script","Luxurious Script","Fleur De Leah","Grey Qo","Babylonica","Explora","Corinthia","Birthstone","Ballet","Style Script","Bilbo Swash Caps","Qwigley","Meddon"],
 "Brush & modern calligraphy":["Dancing Script","Parisienne","Sacramento","Satisfy","Playball","Arizonia","Clicker Script","Cookie","Kaushan Script","Marck Script","Ruthie","Seaweed Script","Yesteryear","Lovers Quarrel","Licorice","Whisper","WindSong","Send Flowers","Island Moments","Pacifico","Courgette"],
 "Blackletter, gothic & uncial":["UnifrakturCook","UnifrakturMaguntia","Pirata One","Grenze Gotisch","New Rocker","Uncial Antiqua"],
-"Everyday handwriting":["Caveat","Homemade Apple","Reenie Beanie","Shadows Into Light","Patrick Hand","Kalam","Zeyada","La Belle Aurore","Over the Rainbow","Covered By Your Grace","Rock Salt","Handlee","Gochi Hand"]
+"Everyday handwriting":["Caveat","Homemade Apple","Reenie Beanie","Shadows Into Light","Patrick Hand","Kalam","Zeyada","La Belle Aurore","Over the Rainbow","Covered By Your Grace","Rock Salt","Handlee","Gochi Hand"],
+"Bulgarian / Cyrillic (Кирилица)":["Marck Script","Bad Script","Pacifico","Caveat","Lobster","Neucha","Pangolin","Underdog","Kurale","Comforter","Comforter Brush","Amatic SC","Ruslan Display","Playfair Display","Philosopher","Oranienbaum","Ledger","Poiret One","Marmelad","Forum","Podkova","Prosto One","Yeseva One","Tenor Sans"]
 };
-const all=Object.values(GROUPS).flat();
+const all=[...new Set(Object.values(GROUPS).flat())];
 all.concat(["Cormorant Garamond:wght@600"]).forEach(f=>{const l=document.createElement('link');l.rel='stylesheet';
   l.href='https://fonts.googleapis.com/css2?family='+(f.includes(':')?f:f).replace(/ /g,'+')+'&display=swap';document.head.appendChild(l)});
 
@@ -106,20 +109,25 @@ for(const g in GROUPS){const og=document.createElement('optgroup');og.label=g;
   GROUPS[g].forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;o.style.fontFamily=`"${f}"`;og.appendChild(o)});sel.appendChild(og)}
 sel.value="Great Vibes";
 
-const ids=['text','font','scale','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
+const ids=['text','font','fsize','funit','fauto','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
 const $=id=>document.getElementById(id);
 const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value};
 const SIZES={a4:[210,297],letter:[215.9,279.4],a5:[148,210]};
 let pages=[],dims=[210,297],busy=false,again=false;
+const PT=25.4/72;let lastUnit='pt';
+$('funit').addEventListener('change',()=>{const u=$('funit').value;if(u!==lastUnit){const v=+$('fsize').value;$('fsize').value=+(u==='mm'?v*PT:v/PT).toFixed(1);lastUnit=u}});
 
 async function render(){
   if(busy){again=true;return}busy=true;
   const o={};ids.forEach(i=>o[i]=val(i));
-  try{await document.fonts.load(`64px "${o.font}"`,'Axg')}catch(e){}
+  try{await document.fonts.load(`64px "${o.font}"`,'Axg'+o.text)}catch(e){}
   const S=8;let [W,H]=SIZES[o.size].slice();if(o.orient==='l')[W,H]=[H,W];dims=[W,H];
   const m=document.createElement('canvas').getContext('2d');m.font=`100px "${o.font}"`;
   const xa=m.measureText('x').actualBoundingBoxAscent||50;
-  const fpx=100*(o.xh*S/xa)*o.scale/100;
+  const fmm=o.fauto?o.xh/(xa/100):o.fsize*(o.funit==='pt'?PT:1);
+  const fpx=fmm*S;
+  $('fsize').disabled=o.fauto;
+  if(o.fauto)$('fsize').value=+(o.funit==='pt'?fmm/PT:fmm).toFixed(1);
   const ascMm=o.asc*o.xh,descMm=o.desc*o.xh,rowH=ascMm+o.xh+descMm+o.gap;
   const headH=(o.title?12:0)+(o.nameDate?10:0);
   const per=Math.floor((H-2*o.margin-headH)/rowH);
@@ -134,7 +142,7 @@ async function render(){
   const n=Math.ceil(rows.length/per);
   for(let p=0;p<n;p++){
     const c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    const x=c.getContext('2d');if('lang' in x)x.lang=/[\u0400-\u04FF]/.test(o.text)?'bg':'en';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
     const L=o.margin,R=W-o.margin;let y=o.margin;
     x.fillStyle='#1c2340';x.textBaseline='alphabetic';
     if(o.title){x.font=`600 ${7*S}px "Cormorant Garamond",serif`;x.fillText(o.title,L*S,(y+7)*S);y+=12}
@@ -174,6 +182,7 @@ $('fontfile').addEventListener('change',async e=>{
     const o=document.createElement('option');o.value=name;o.textContent=name;sel.insertBefore(o,sel.firstChild);sel.value=name;render()}
   catch(err){alert('That font file could not be loaded.')}});
 
+$('bgabc').onclick=()=>{const t=$('text');t.value='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ\nабвгдежзийклмнопрстуфхцчшщъьюя'+(t.value.trim()?'\n'+t.value:'');sched()};
 $('pdf').onclick=async()=>{
   await render();if(!pages.length||!window.jspdf)return;
   const [W,H]=dims;const doc=new window.jspdf.jsPDF({orientation:W>H?'l':'p',unit:'mm',format:[Math.min(W,H),Math.max(W,H)]});
