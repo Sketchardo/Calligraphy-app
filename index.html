@@ -1,41 +1,231 @@
-# Calligraphy Studio
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calligraphy Studio – printable practice worksheets</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--ink:#1c2340;--mute:#5d6786;--line:#d4d9e6;--acc:#2b3a8c;--accfg:#fff;--desk:#cfd5e4}
+@media (prefers-color-scheme:dark){:root{--bg:#12162a;--panel:#1b2140;--ink:#e8ebf7;--mute:#a1a9c9;--line:#323b66;--acc:#8fa0ff;--accfg:#12162a;--desk:#0c0f1f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:1fr 340px;min-height:100vh}
+aside{order:2;background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow-y:auto;max-height:100vh;position:sticky;top:0}
+h1{font:400 46px/1.05 "Pinyon Script","Cormorant Garamond",serif;margin:0 0 6px;color:var(--acc)}
+.sub{color:var(--mute);margin:0 0 14px;font-size:12px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0}
+legend{font-weight:600;padding:0 6px 0 0;font-size:13px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;color:var(--mute)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;max-width:170px}
+textarea{width:100%;max-width:none;min-height:70px;resize:vertical}
+input[type=number]{width:80px}input[type=color]{padding:0;width:44px;height:26px}input[type=range]{padding:0;width:120px}
+input[type=checkbox]{width:auto}
+select#font{max-width:none;width:100%;font-size:15px}
+.full{display:block}.full select,.full textarea{max-width:none;width:100%}
+.btns{display:flex;gap:8px;position:sticky;bottom:-18px;background:var(--panel);padding:12px 0 6px}
+button{flex:1;font:600 14px inherit;font-family:inherit;border-radius:8px;padding:10px;border:1px solid var(--acc);cursor:pointer;background:var(--acc);color:var(--accfg)}
+button.alt{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{background:var(--desk);padding:24px;display:flex;flex-direction:column;align-items:center;gap:22px}
+main canvas{width:100%;max-width:820px;height:auto;background:#fff;box-shadow:0 2px 14px rgba(10,15,40,.25)}
+#msg{color:var(--mute)}
+@media(max-width:820px){.app{grid-template-columns:1fr}aside{order:0;border-left:0;position:static;max-height:none}main{padding:12px}}
+@media print{aside,#msg{display:none}.app{display:block}main{padding:0;background:none;gap:0}
+main canvas{width:100%;max-width:none;box-shadow:none;page-break-after:always;break-after:page;display:block}
+body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Calligraphy Studio</h1>
+  <p class="sub">Build printable practice sheets with guide lines, then save them as PDF.</p>
 
-A free, browser-based tool for making printable calligraphy and penmanship practice sheets with guide lines. Pick a script, type your text, adjust the guides, and save the result as a PDF.
+  <fieldset><legend>Text to practise</legend>
+    <textarea id="text" aria-label="Practice text">The quick brown fox jumps over the lazy dog
+Abcdefghijklmnopqrstuvwxyz</textarea>
+    <p class="sub" style="margin:4px 0 0">One line of text per exercise line. For Bulgarian, pick a font from the Cyrillic group.</p>
+    <button type="button" id="bgabc" class="alt" style="flex:none;padding:5px 10px;margin-top:6px;font-size:12px">Insert Bulgarian alphabet</button>
+  </fieldset>
 
-**Live app:** https://sketchardo.github.io/Calligraphy-app/
+  <fieldset><legend>Script or font</legend>
+    <select id="font" aria-label="Font"></select>
+    <p class="sub" id="fontnote" style="margin:6px 0 0"></p>
+    <label class="full" style="margin-top:8px">Use your own font file (.ttf .otf .woff)
+      <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" style="max-width:none;width:100%;margin-top:4px"></label>
+    <label>Letter size <span><input type="number" id="fsize" min="1" max="400" step="0.5" value="24"> <select id="funit" style="width:64px"><option value="pt">pt</option><option value="mm">mm</option></select></span></label>
+    <label>Auto-fit size to x-height <input type="checkbox" id="fauto" checked></label>
+    <label>Letter spacing <span><input type="range" id="kern" min="-3" max="6" step="0.1" value="0"> <output id="kernv" style="display:inline-block;width:46px;text-align:right">0 mm</output></span></label>
+  </fieldset>
 
-## Features
+  <fieldset><legend>Rows for each text line</legend>
+    <label>Solid model rows <input type="number" id="modelRows" min="0" max="5" value="1"></label>
+    <label>Tracing rows (repeated, faded) <input type="number" id="traceRows" min="0" max="10" value="2"></label>
+    <label>Empty practice rows <input type="number" id="blankRows" min="0" max="10" value="2"></label>
+    <label>Fade of tracing text <input type="range" id="traceOpacity" min="10" max="80" value="35"></label>
+  </fieldset>
 
-- **About 85 fonts** in five groups: copperplate and formal scripts, brush and modern calligraphy, blackletter and uncial, everyday handwriting, and a Bulgarian / Cyrillic group
-- **Automatic font list:** type in Bulgarian (Cyrillic) and only Bulgarian typefaces are offered; type in English and only English typefaces are offered
-- **Your own fonts:** load a `.ttf`, `.otf` or `.woff` file
-- **Letter spacing:** a slider (in mm) to tighten or loosen the space between letters
-- **Guide lines:** baseline, waistline, ascender and descender lines, and slanted guides with adjustable angle and spacing
-- **Practice rows:** choose how many solid model rows, faded tracing rows and empty rows to get for each line of text
-- **Page options:** A4, US Letter or A5, portrait or landscape, adjustable margins, a title, and name and date lines
-- **Colours:** change the guide line and ink colours
-- **Output:** download a multi-page PDF or print directly from the browser
+  <fieldset><legend>Guide lines</legend>
+    <label>x-height (mm) <input type="number" id="xh" min="2" max="20" step="0.5" value="6"></label>
+    <label>Ascender height (× x-height) <input type="number" id="asc" min="0.5" max="4" step="0.25" value="1.5"></label>
+    <label>Descender depth (× x-height) <input type="number" id="desc" min="0.5" max="4" step="0.25" value="1.25"></label>
+    <label>Gap between rows (mm) <input type="number" id="gap" min="0" max="30" step="0.5" value="3"></label>
+    <label>Ascender / descender lines <input type="checkbox" id="outer" checked></label>
+    <label>Slant angle (0 = off) <input type="number" id="slant" min="0" max="89" value="55"></label>
+    <label>Slant spacing (mm) <input type="number" id="slantGap" min="3" max="40" step="1" value="10"></label>
+    <label>Guide colour <input type="color" id="guideColor" value="#4f86c6"></label>
+    <label>Ink colour <input type="color" id="inkColor" value="#1c2340"></label>
+  </fieldset>
 
-## How to use
+  <fieldset><legend>Page</legend>
+    <label>Paper <select id="size"><option value="a4">A4</option><option value="letter">US Letter</option><option value="a5">A5</option></select></label>
+    <label>Orientation <select id="orient"><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
+    <label>Margin (mm) <input type="number" id="margin" min="5" max="40" value="15"></label>
+    <label>Title <input type="text" id="title" value="Practice sheet"></label>
+    <label>Name and date lines <input type="checkbox" id="nameDate" checked></label>
+  </fieldset>
 
-1. Type the words or letters you want to practise, one line of text per exercise line.
-2. Choose a script or font.
-3. Set the x-height, ascender and descender sizes, and the slant angle to match your nib or pen.
-4. Choose how many model, tracing and empty rows you want.
-5. Click **Download PDF** or **Print**.
+  <div class="btns">
+    <button id="pdf">Download PDF</button>
+    <button id="print" class="alt">Print</button>
+  </div>
+</aside>
+<main id="main"><p id="msg">Loading fonts…</p></main>
+</div>
 
-## Tips
+<script>
+const GROUPS={
+"Formal & copperplate scripts":["Great Vibes","Allura","Alex Brush","Pinyon Script","Tangerine","Italianno","Petit Formal Script","Rouge Script","Imperial Script","Monsieur La Doulaise","Mr De Haviland","Mrs Saint Delafield","Herr Von Muellerhoff","Euphoria Script","Luxurious Script","Fleur De Leah","Grey Qo","Babylonica","Explora","Corinthia","Birthstone","Ballet","Style Script","Bilbo Swash Caps","Qwigley","Meddon"],
+"Brush & modern calligraphy":["Dancing Script","Parisienne","Sacramento","Satisfy","Playball","Arizonia","Clicker Script","Cookie","Kaushan Script","Marck Script","Ruthie","Seaweed Script","Yesteryear","Lovers Quarrel","Licorice","Whisper","WindSong","Send Flowers","Island Moments","Pacifico","Courgette"],
+"Blackletter, gothic & uncial":["UnifrakturCook","UnifrakturMaguntia","Pirata One","Grenze Gotisch","New Rocker","Uncial Antiqua"],
+"Everyday handwriting":["Caveat","Homemade Apple","Reenie Beanie","Shadows Into Light","Patrick Hand","Kalam","Zeyada","La Belle Aurore","Over the Rainbow","Covered By Your Grace","Rock Salt","Handlee","Gochi Hand"],
+"Bulgarian / Cyrillic (Кирилица)":["Marck Script","Bad Script","Pacifico","Caveat","Lobster","Neucha","Pangolin","Underdog","Kurale","Comforter","Comforter Brush","Amatic SC","Ruslan Display","Playfair Display","Philosopher","Oranienbaum","Ledger","Poiret One","Marmelad","Forum","Podkova","Prosto One","Yeseva One","Tenor Sans"]
+};
+const all=[...new Set(Object.values(GROUPS).flat())];
+all.concat(["Cormorant Garamond:wght@600"]).forEach(f=>{const l=document.createElement('link');l.rel='stylesheet';
+  l.href='https://fonts.googleapis.com/css2?family='+(f.includes(':')?f:f).replace(/ /g,'+')+'&display=swap';document.head.appendChild(l)});
 
-- **Letter size** is set in pt or mm. Untick **Auto-fit size to x-height** to type your own size.
-- For Bulgarian, choose a font from the Cyrillic group. The **Insert Bulgarian alphabet** button adds the full alphabet.
-- Set the slant angle to **0** to turn off the slanted guides.
-- An internet connection is needed the first time so the fonts can load.
+const sel=document.getElementById('font'),CYR="Bulgarian / Cyrillic (Кирилица)",custom=[];
+let mode=null;
+function buildFonts(force){
+  const cyr=/[\u0400-\u04FF]/.test(document.getElementById('text').value);
+  const m=cyr?'bg':'en';if(m===mode&&!force)return;mode=m;
+  const prev=sel.value;sel.innerHTML='';
+  custom.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
+  for(const g in GROUPS){if((g===CYR)!==cyr)continue;
+    const og=document.createElement('optgroup');og.label=g;
+    GROUPS[g].forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;o.style.fontFamily=`"${f}"`;og.appendChild(o)});sel.appendChild(og)}
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:(cyr?'Marck Script':'Great Vibes');
+  document.getElementById('fontnote').textContent=cyr?'Cyrillic text detected: showing Bulgarian typefaces only.':'Latin text detected: showing English typefaces only. Type in Cyrillic to switch.';
+}
 
-## Run it yourself
+const ids=['text','font','fsize','funit','fauto','kern','modelRows','traceRows','blankRows','traceOpacity','xh','asc','desc','gap','outer','slant','slantGap','guideColor','inkColor','size','orient','margin','title','nameDate'];
+const $=id=>document.getElementById(id);
+const val=id=>{const e=$(id);return e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value};
+const SIZES={a4:[210,297],letter:[215.9,279.4],a5:[148,210]};
+let pages=[],dims=[210,297],busy=false,again=false;
+const PT=25.4/72;let lastUnit='pt';
+$('funit').addEventListener('change',()=>{const u=$('funit').value;if(u!==lastUnit){const v=+$('fsize').value;$('fsize').value=+(u==='mm'?v*PT:v/PT).toFixed(1);lastUnit=u}});
 
-The whole app is one file, `index.html`. Download it and open it in any modern browser. No installation or build step is needed.
+function tw(c,t,px){
+  if('letterSpacing' in c){c.letterSpacing=px+'px';return c.measureText(t).width}
+  return c.measureText(t).width+[...t].length*px}
+function ft(c,t,X,Y,px){
+  if('letterSpacing' in c){c.letterSpacing=px+'px';c.fillText(t,X,Y);return}
+  let cx=X;for(const ch of t){c.fillText(ch,cx,Y);cx+=c.measureText(ch).width+px}}
+async function render(){
+  if(busy){again=true;return}busy=true;
+  buildFonts();
+  const o={};ids.forEach(i=>o[i]=val(i));
+  try{await document.fonts.load(`64px "${o.font}"`,'Axg'+o.text)}catch(e){}
+  const S=8;let [W,H]=SIZES[o.size].slice();if(o.orient==='l')[W,H]=[H,W];dims=[W,H];
+  const m=document.createElement('canvas').getContext('2d');m.font=`100px "${o.font}"`;
+  const xa=m.measureText('x').actualBoundingBoxAscent||50;
+  const fmm=o.fauto?o.xh/(xa/100):o.fsize*(o.funit==='pt'?PT:1);
+  const fpx=fmm*S,kpx=o.kern*S;
+  $('kernv').textContent=o.kern.toFixed(1)+' mm';
+  $('fsize').disabled=o.fauto;
+  if(o.fauto)$('fsize').value=+(o.funit==='pt'?fmm/PT:fmm).toFixed(1);
+  const ascMm=o.asc*o.xh,descMm=o.desc*o.xh,rowH=ascMm+o.xh+descMm+o.gap;
+  const headH=(o.title?12:0)+(o.nameDate?10:0);
+  const per=Math.floor((H-2*o.margin-headH)/rowH);
+  const main=$('main');main.innerHTML='';pages=[];
+  if(per<1){main.innerHTML='<p id="msg">The rows are too tall for this page. Reduce the x-height, ratios or gap.</p>';busy=false;return}
+  const avail=(W-2*o.margin)*S*0.97;
+  m.font=`${fpx}px "${o.font}"`;
+  const wrap=t=>{const out=[];let cur='';
+    for(const w of t.split(/\s+/)){
+      const test=cur?cur+' '+w:w;
+      if(tw(m,test,kpx)<=avail){cur=test;continue}
+      if(cur){out.push(cur);cur=''}
+      if(tw(m,w,kpx)<=avail){cur=w;continue}
+      for(const ch of w){if(tw(m,cur+ch,kpx)<=avail||!cur)cur+=ch;else{out.push(cur);cur=ch}}
+    }
+    if(cur)out.push(cur);return out};
+  const rows=[];
+  o.text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=>wrap(line).forEach(t=>{
+    for(let i=0;i<o.modelRows;i++)rows.push({t,k:'m'});
+    for(let i=0;i<o.traceRows;i++)rows.push({t,k:'t'});
+    for(let i=0;i<o.blankRows;i++)rows.push({t,k:'b'})}));
+  if(!rows.length)for(let i=0;i<per;i++)rows.push({k:'b'});
+  const n=Math.ceil(rows.length/per);
+  for(let p=0;p<n;p++){
+    const c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);
+    const x=c.getContext('2d');if('lang' in x)x.lang=/[\u0400-\u04FF]/.test(o.text)?'bg':'en';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    const L=o.margin,R=W-o.margin;let y=o.margin;
+    x.fillStyle='#1c2340';x.textBaseline='alphabetic';
+    if(o.title){x.font=`600 ${7*S}px "Cormorant Garamond",serif`;x.fillText(o.title,L*S,(y+7)*S);y+=12}
+    if(o.nameDate){x.font=`${3.5*S}px system-ui,sans-serif`;x.fillStyle='#555';
+      x.fillText('Name',L*S,(y+5)*S);x.fillText('Date',(L+(R-L)*.65)*S,(y+5)*S);
+      x.strokeStyle='#999';x.lineWidth=.2*S;x.beginPath();
+      x.moveTo((L+12)*S,(y+5)*S);x.lineTo((L+(R-L)*.6)*S,(y+5)*S);
+      x.moveTo((L+(R-L)*.65+11)*S,(y+5)*S);x.lineTo(R*S,(y+5)*S);x.stroke();y+=10}
+    rows.slice(p*per,(p+1)*per).forEach(r=>{
+      const aY=y,xY=y+ascMm,bY=xY+o.xh,dY=bY+descMm;
+      x.save();x.beginPath();x.rect(L*S,aY*S,(R-L)*S,(dY-aY)*S);x.clip();
+      x.strokeStyle=o.guideColor;
+      if(o.slant>0){const dx=(dY-aY)/Math.tan(o.slant*Math.PI/180);x.globalAlpha=.4;x.lineWidth=.15*S;x.beginPath();
+        for(let sx=L-dx;sx<R;sx+=o.slantGap){x.moveTo(sx*S,dY*S);x.lineTo((sx+dx)*S,aY*S)}x.stroke()}
+      x.restore();x.globalAlpha=1;x.setLineDash([]);
+      const hl=(yy,w,a,dash)=>{x.globalAlpha=a;x.lineWidth=w*S;x.setLineDash(dash?[1.5*S,1.5*S]:[]);x.beginPath();x.moveTo(L*S,yy*S);x.lineTo(R*S,yy*S);x.stroke()};
+      if(o.outer){hl(aY,.15,.7,true);hl(dY,.15,.7,true)}
+      hl(xY,.2,.9,false);hl(bY,.35,1,false);x.globalAlpha=1;x.setLineDash([]);
+      if(r.k!=='b'){
+        x.save();x.beginPath();x.rect(L*S,(aY-2)*S,(R-L)*S,(dY-aY+4)*S);x.clip();
+        x.font=`${fpx}px "${o.font}"`;x.fillStyle=o.inkColor;x.globalAlpha=r.k==='m'?1:o.traceOpacity/100;
+        let s=r.t;if(r.k==='t'){while(tw(x,s+'   '+r.t,kpx)<=avail)s+='   '+r.t}
+        ft(x,s,L*S,bY*S,kpx);x.restore()}
+      y+=rowH});
+    main.appendChild(c);pages.push(c)}
+  let st=document.getElementById('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
+  st.textContent=`@page{size:${W}mm ${H}mm;margin:0}`;
+  busy=false;if(again){again=false;render()}
+}
+let tm;const sched=()=>{clearTimeout(tm);tm=setTimeout(render,150)};
+$('text').addEventListener('input',()=>buildFonts());
+ids.forEach(i=>{$(i).addEventListener('input',sched);$(i).addEventListener('change',sched)});
 
-## Credits
+$('fontfile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const name='Custom: '+f.name.replace(/\.[^.]+$/,'');
+  try{const ff=new FontFace(name,await f.arrayBuffer());await ff.load();document.fonts.add(ff);
+    custom.push(name);buildFonts(true);sel.value=name;render()}
+  catch(err){alert('That font file could not be loaded.')}});
 
-- Fonts are provided by [Google Fonts](https://fonts.google.com) under their open licences.
-- PDF creation uses [jsPDF](https://github.com/parallax/jsPDF).
+$('bgabc').onclick=()=>{const t=$('text');t.value='АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ\nабвгдежзийклмнопрстуфхцчшщъьюя'+(t.value.trim()?'\n'+t.value:'');buildFonts();sched()};
+$('pdf').onclick=async()=>{
+  await render();if(!pages.length||!window.jspdf)return;
+  const [W,H]=dims;const doc=new window.jspdf.jsPDF({orientation:W>H?'l':'p',unit:'mm',format:[Math.min(W,H),Math.max(W,H)]});
+  pages.forEach((c,i)=>{if(i)doc.addPage([Math.min(W,H),Math.max(W,H)],W>H?'l':'p');
+    doc.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,W,H)});
+  doc.save('calligraphy-worksheet.pdf')};
+$('print').onclick=()=>window.print();
+
+document.querySelectorAll('input[type=range]').forEach(r=>{
+  r.title='Double-click to reset';
+  r.addEventListener('dblclick',()=>{r.value=r.defaultValue;r.dispatchEvent(new Event('input',{bubbles:true}))})});
+document.fonts.ready.then(render);render();
+</script>
+</body>
+</html>
